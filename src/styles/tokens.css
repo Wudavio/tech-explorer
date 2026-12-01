@@ -1,0 +1,88 @@
+:root,
+[data-theme='dark'] {
+  --bg-app: #111814;
+  --bg-surface: #17211b;
+  --bg-elevated: #1e2b23;
+  --bg-canvas: #0f1712;
+  --bg-hover: #25352b;
+  --border-subtle: #28392f;
+  --border-strong: #395043;
+
+  --text-primary: #edf2ee;
+  --text-secondary: #a1b3a6;
+  --text-muted: #728778;
+
+  --accent-primary: #9ecba2;
+  --accent-primary-text: #0f1b13;
+  --accent-primary-soft: rgba(158, 203, 162, 0.14);
+
+  --accent-step: #de8a61;
+  --accent-step-soft: rgba(222, 138, 97, 0.16);
+
+  --pkt-dns: #69a7e8;
+  --pkt-tcp: #82c897;
+  --pkt-udp: #6cc5b8;
+  --pkt-tls: #c295eb;
+  --pkt-http: #e5996c;
+  --pkt-control: #e2be69;
+  --pkt-media: #e57da8;
+  --pkt-vpn: #75b8e5;
+  --pkt-alert: #eb6f6f;
+
+  --msg-api: #69a7e8;
+  --msg-etcd: #c295eb;
+  --msg-watch: #82c897;
+  --msg-traffic: #e5996c;
+  --msg-dns: #6cc5b8;
+  --msg-schedule: #e2be69;
+  --msg-storage: #75b8e5;
+  --msg-security: #e57da8;
+  --msg-alert: #eb6f6f;
+
+  --grid-line: rgba(158, 203, 162, 0.08);
+  --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='light'] {
+  --bg-app: #f6f3eb;
+  --bg-surface: #fcfaf5;
+  --bg-elevated: #efeadd;
+  --bg-canvas: #f1ece0;
+  --bg-hover: #e6dfd0;
+  --border-subtle: #dcd5c5;
+  --border-strong: #c5bcab;
+
+  --text-primary: #1a241d;
+  --text-secondary: #4c5d51;
+  --text-muted: #768579;
+
+  --accent-primary: #24573a;
+  --accent-primary-text: #fcfaf5;
+  --accent-primary-soft: rgba(36, 87, 58, 0.1);
+
+  --accent-step: #c96436;
+  --accent-step-soft: rgba(201, 100, 54, 0.12);
+
+  --pkt-dns: #2364aa;
+  --pkt-tcp: #247844;
+  --pkt-udp: #1a7d72;
+  --pkt-tls: #7b42b5;
+  --pkt-http: #c25b27;
+  --pkt-control: #9e7412;
+  --pkt-media: #b83770;
+  --pkt-vpn: #256f9e;
+  --pkt-alert: #c23636;
+
+  --msg-api: #2364aa;
+  --msg-etcd: #7b42b5;
+  --msg-watch: #247844;
+  --msg-traffic: #c25b27;
+  --msg-dns: #1a7d72;
+  --msg-schedule: #9e7412;
+  --msg-storage: #256f9e;
+  --msg-security: #b83770;
+  --msg-alert: #c23636;
+
+  --grid-line: rgba(36, 87, 58, 0.08);
+  --shadow-card: 0 6px 22px rgba(26, 36, 29, 0.08);
+}

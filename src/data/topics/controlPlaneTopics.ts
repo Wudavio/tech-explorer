@@ -45,6 +45,18 @@ const mArch3 = buildYamlWithSections([
   },
 ]);
 
+const mArch3Pod = buildYamlWithSections([
+  {
+    id: 'pod',
+    name: 'Pending Pod',
+    summary: 'web-app-7d9f (nodeName 尚未指派)',
+    entries: [
+      { field: 'ownerReferences', value: 'ReplicaSet web-app-7d9f', description: 'ReplicaSet Controller 建立並擁有此 Pod', lines: ['apiVersion: v1', 'kind: Pod', 'metadata:', '  name: web-app-7d9f-x2k8p', '  ownerReferences:', '    - kind: ReplicaSet', '      name: web-app-7d9f'] },
+      { field: 'spec.nodeName', value: '(empty)', description: '尚未排程，等待 kube-scheduler 指派節點', lines: ['spec:', '  nodeName: ""', 'status:', '  phase: Pending'] },
+    ],
+  },
+]);
+
 const mArch4 = buildYamlWithSections([
   {
     id: 'status',
@@ -149,9 +161,9 @@ export const CONTROL_PLANE_TOPICS: K8sTopicDef[] = [
         id: 'arch-3',
         title: '3. Controller 建立 Pod，Scheduler 指派節點',
         description:
-          'Deployment Controller 看到新物件後建立 ReplicaSet 與 3 個 nodeName 空白的 Pod；kube-scheduler 監聽發現未排程的 Pod，經過濾與計分選出 worker-02 並寫回 Binding。',
+          'Deployment Controller 看到新物件後建立 ReplicaSet，ReplicaSet Controller 再依 replicas 建立 3 個 nodeName 空白的 Pod；kube-scheduler 監聽發現未排程的 Pod，經過濾與計分選出 worker-02 並寫回 Binding。',
         keyPoints: [
-          { label: 'Controller', value: '建立 ReplicaSet → 建立 Pending Pod' },
+          { label: 'Controller', value: 'Deployment Ctrl 建 ReplicaSet → ReplicaSet Ctrl 建 Pending Pod' },
           { label: 'Scheduler', value: '選出最佳節點填入 spec.nodeName' },
         ],
         messages: [
@@ -166,7 +178,7 @@ export const CONTROL_PLANE_TOPICS: K8sTopicDef[] = [
             summary: 'Controller 依期望副本數產出 3 個 Pending Pods',
             apiEndpoint: 'POST /api/v1/namespaces/prod/pods',
             kubectlCmd: 'kubectl get rs,pods -n prod',
-            ...mArch3,
+            ...mArch3Pod,
           },
           {
             id: 'arch-m4',
@@ -319,7 +331,7 @@ export const CONTROL_PLANE_TOPICS: K8sTopicDef[] = [
         description:
           'Controller 啟動時執行一次 List 加上 ?watch=true&resourceVersion=59201 建立 HTTP/2 串流，之後有任何異動 apiserver 都會即時推送 ADDED / MODIFIED / DELETED 事件。',
         keyPoints: [
-          { label: 'Watch 機制', value: 'HTTP/2 Chunked Stream' },
+          { label: 'Watch 機制', value: '長連線串流（HTTP/1.1 chunked 或 HTTP/2 stream）' },
         ],
         messages: [
           {
@@ -499,7 +511,7 @@ export const CONTROL_PLANE_TOPICS: K8sTopicDef[] = [
         id: 'ctrl-1',
         title: '1. Observe：比對期望狀態 (Spec) 與目前狀態 (Status)',
         description:
-          'ReplicaSet Controller 發現 Deployment 要求 replicas=3，但目前叢集裡只有 3 個 Running Pod；一切符合期望時 Reconcile 立即結束。',
+          'ReplicaSet Controller 比對 ReplicaSet 的 spec.replicas=3 與目前實際 Pod 數，發現已有 3 個 Running Pod；一切符合期望時 Reconcile 立即結束。',
         keyPoints: [
           { label: 'Level-Triggered', value: '依據當前完整狀態比對，不怕漏掉單次事件' },
         ],
@@ -632,29 +644,29 @@ export const CONTROL_PLANE_TOPICS: K8sTopicDef[] = [
         messages: [
           {
             id: 'kub-m2',
-            name: 'CRI PullImage (ghcr.io/demo/api:1.4)',
+            name: 'CRI RunPodSandbox (pause + CNI)',
             timestamp: '0.015s',
-            fromNode: 'node',
-            toNode: 'reg',
-            path: ['node', 'reg'],
-            color: 'storage',
-            summary: 'containerd 下載 OCI 容器映像層',
-            apiEndpoint: 'CRI ImageService/PullImage',
-            kubectlCmd: 'crictl images',
-            ...mSimple('CRI PullImage', ['image: ghcr.io/demo/api:1.4', 'imagePullPolicy: IfNotPresent'], '若權限不足會出現 ImagePullBackOff'),
-          },
-          {
-            id: 'kub-m3',
-            name: 'RunPodSandbox + StartContainer',
-            timestamp: '0.060s',
             fromNode: 'node',
             toNode: 'pod',
             path: ['node', 'pod'],
             color: 'traffic',
-            summary: '建立 Linux Namespace/cgroups 並啟動 Init & App 容器',
-            apiEndpoint: 'CRI RuntimeService/CreateContainer',
-            kubectlCmd: 'crictl ps',
-            ...mSimple('Pod Sandbox', ['podSandbox: pause:3.9', 'networkNamespace: /var/run/netns/cni-a1b2', 'podIP: 10.244.1.28'], '容器開始執行 ENTRYPOINT'),
+            summary: '先建立 pause 容器持有 Network Namespace，並呼叫 CNI 配置 Pod IP',
+            apiEndpoint: 'CRI RuntimeService/RunPodSandbox',
+            kubectlCmd: 'crictl pods',
+            ...mSimple('Pod Sandbox', ['podSandbox: pause:3.10', 'networkNamespace: /var/run/netns/cni-a1b2', 'podIP: 10.244.1.28'], 'Sandbox 就緒後才開始拉映像與建立容器'),
+          },
+          {
+            id: 'kub-m3',
+            name: 'CRI PullImage → CreateContainer → StartContainer',
+            timestamp: '0.060s',
+            fromNode: 'node',
+            toNode: 'reg',
+            path: ['node', 'reg'],
+            color: 'storage',
+            summary: 'containerd 下載 OCI 映像層，再於 Sandbox 內建立並啟動 Init 與 App 容器',
+            apiEndpoint: 'CRI ImageService/PullImage + RuntimeService/CreateContainer',
+            kubectlCmd: 'crictl images && crictl ps',
+            ...mSimple('CRI PullImage', ['image: ghcr.io/demo/api:1.4', 'imagePullPolicy: IfNotPresent'], '若權限不足會出現 ImagePullBackOff'),
           },
         ],
       },
@@ -663,7 +675,7 @@ export const CONTROL_PLANE_TOPICS: K8sTopicDef[] = [
         title: '3. kubelet 定期執行探針並回報 Node / Pod 狀態',
         description:
           'kubelet 在本機週期執行 livenessProbe、readinessProbe 與節點心跳（NodeLease，每 10 秒續約一次），確保控制平面精確掌握節點健康度。',
-        keyPoints: [{ label: 'Node 心跳', value: '每 10s 更新 Lease，40s 失聯標記 Node NotReady' }],
+        keyPoints: [{ label: 'Node 心跳', value: '每 10s 更新 Lease；v1.32 起預設 50s（node-monitor-grace-period）未續約標記 Node NotReady/Unknown' }],
         messages: [
           {
             id: 'kub-m4',

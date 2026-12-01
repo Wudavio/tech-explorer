@@ -65,7 +65,7 @@ export const NETWORKING_TOPICS: K8sTopicDef[] = [
         title: '2. 跨節點封裝 (VXLAN/Geneve) 或原生路由 (BGP)',
         description:
           'Node 1 查路由表得知 10.244.2.9 屬於 Node 2。若走 Overlay 模式，會把原始封包封裝進 VXLAN UDP 封包送給 Node 2；若走 Calico BGP 或 Cilium Direct Routing，則不封裝直接以三層 IP 送達，效能最佳。',
-        keyPoints: [{ label: 'eBPF 加速', value: 'Cilium 可直接繞過繁瑣的宿主机 iptables 鏈路' }],
+        keyPoints: [{ label: 'eBPF 加速', value: 'Cilium 可直接繞過繁瑣的宿主機 iptables 鏈路' }],
         messages: [
           {
             id: 'cni-m2',
@@ -295,7 +295,7 @@ export const NETWORKING_TOPICS: K8sTopicDef[] = [
         id: 'dns-2',
         title: '2. 避坑指南：ndots:5 對外部網域的效能影響',
         description:
-          '如果應用程式呼叫外部域名 api.stripe.com（只有 2 個點 < ndots 5），Pod 會先把所有內部 search suffix 拼上去查 4 次 NXDOMAIN 失敗後才真正往外網查！解決方案：外部網址結尾加點（api.stripe.com.）或在 Pod 設定 dnsConfig ndots: "2"，高併發叢集亦可部署 NodeLocal DNSCache。',
+          '如果應用程式呼叫外部域名 api.stripe.com（只有 2 個點 < ndots 5），Pod 會先把 3 個內部 search suffix 依序拼上去查詢（A 與 AAAA 各一次，共 6 筆 NXDOMAIN），全部失敗後才真正查詢原始網域！解決方案：外部網址結尾加點（api.stripe.com.）或在 Pod 設定 dnsConfig ndots: "2"，高併發叢集亦可部署 NodeLocal DNSCache。',
         keyPoints: [{ label: '最佳化', value: 'dnsConfig ndots: 2 或使用 NodeLocal DNSCache' }],
         messages: [
           {
@@ -309,7 +309,7 @@ export const NETWORKING_TOPICS: K8sTopicDef[] = [
             summary: '回傳 Service ClusterIP 並快取於 Pod/節點本地端',
             apiEndpoint: 'DNS A Record Response (TTL 30s)',
             kubectlCmd: 'kubectl get configmap coredns -n kube-system -o yaml',
-            ...mYaml('Pod dnsConfig', ['spec:', '  dnsConfig:', '    options:', '      - name: ndots', '        value: "2"'], '減少高 QPS 呼叫外部 API 時多達 4 倍的無效 DNS 查詢'),
+            ...mYaml('Pod dnsConfig', ['spec:', '  dnsConfig:', '    options:', '      - name: ndots', '        value: "2"'], '減少高 QPS 呼叫外部 API 時多出數倍的無效 DNS 查詢'),
           },
         ],
       },

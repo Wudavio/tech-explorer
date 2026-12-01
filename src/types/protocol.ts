@@ -166,12 +166,14 @@ export interface DnsSpec {
   txId?: number;
   isResponse: boolean;
   qname: string;
-  qtype: 'A' | 'AAAA' | 'HTTPS' | 'DNSKEY' | 'RRSIG' | 'TXT' | 'SRV';
+  qtype: 'A' | 'AAAA' | 'HTTPS' | 'DNSKEY' | 'RRSIG' | 'TXT' | 'SRV' | 'NS' | 'DS';
   answerIp?: string;
   answerText?: string;
   ttl?: number;
   dnssecOk?: boolean;
   adFlag?: boolean;
+  /** Referral: NS record placed in the Authority section (no Answer). */
+  authorityNs?: { zone: string; ns: string };
 }
 
 export interface DhcpSpec {
@@ -180,6 +182,8 @@ export interface DhcpSpec {
   clientMac?: string;
   yourIp?: string;
   serverIp?: string;
+  /** Option 50 (Requested IP Address), used in DHCPREQUEST instead of yiaddr. */
+  requestedIp?: string;
   subnetMask?: string;
   dnsIp?: string;
 }
@@ -203,7 +207,7 @@ export interface TlsSpec {
 }
 
 export interface QuicSpec {
-  headerForm: 'Long (Initial)' | 'Long (Handshake)' | 'Short (1-RTT)';
+  headerForm: 'Long (Initial)' | 'Long (Handshake)' | 'Long (Initial + Handshake, coalesced)' | 'Short (1-RTT)';
   version?: string;
   dcid?: string;
   scid?: string;
@@ -220,6 +224,8 @@ export interface BgpSpec {
   nlriPrefix?: string;
   asPath?: string;
   nextHop?: string;
+  /** Withdrawn Routes field; a withdraw-only UPDATE carries no path attributes or NLRI. */
+  withdrawnPrefix?: string;
 }
 
 export interface Smb2Spec {

@@ -325,7 +325,7 @@ export const K8S_LABS: K8sLabDef[] = [
         explanation: 'Pending 階段容器還沒建立，診斷資訊全在 describe 的 Events 裡。',
       },
       {
-        question: '執行 kubectl get endpoints my-svc 發現 ENDPOINTS 欄位顯示 <none>，最常見的兩個原因是？',
+        question: '執行 kubectl get endpointslices -l kubernetes.io/service-name=my-svc 發現沒有任何 endpoint，最常見的兩個原因是？',
         options: ['Service selector 標籤打錯，或對應 Pod 的 readinessProbe 未通過', '硬碟滿了', 'TLS 憑證沒加密'],
         correctIndex: 0,
         explanation: 'Selector 不匹配或 Pod NotReady 都會導致 Endpoints 為空。',

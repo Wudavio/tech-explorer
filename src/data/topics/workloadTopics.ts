@@ -37,7 +37,7 @@ export const WORKLOAD_TOPICS: K8sTopicDef[] = [
         id: 'pod-1',
         title: '1. Pending 與 InitContainers 順序啟動',
         description:
-          'Pod 排程到節點後，會先依序執行完所有 initContainers（例如等待資料庫就緒或下載設定檔）；全部 exit 0 成功後，主容器與 Native Sidecar 才會開始啟動。',
+          'Pod 排程到節點後，會先依序執行完所有 initContainers（例如等待資料庫就緒或下載設定檔）；一般 init container 必須 exit 0 才會執行下一個；Native Sidecar（restartPolicy: Always 的 initContainer）則在 init 階段就啟動並持續運行，不需等待結束。全部一般 init container 成功後，主容器才會開始啟動。',
         keyPoints: [
           { label: 'Init 特性', value: '循序執行、必須全部成功才進下一階段' },
           { label: 'Pod 共享', value: '同 Pod 內容器共享 localhost 與 Volume' },
@@ -154,7 +154,7 @@ export const WORKLOAD_TOPICS: K8sTopicDef[] = [
             color: 'api',
             summary: '修改 Pod Template 產生 Revision 2',
             apiEndpoint: 'PATCH /apis/apps/v1/namespaces/prod/deployments/web',
-            kubectlCmd: 'kubectl set image deploy/web app=my-app:v2 --record',
+            kubectlCmd: 'kubectl set image deploy/web app=my-app:v2 && kubectl annotate deploy/web kubernetes.io/change-cause="Upgrade to v2"',
             ...mYaml('RollingUpdate Strategy', ['strategy:', '  type: RollingUpdate', '  rollingUpdate:', '    maxSurge: 1', '    maxUnavailable: 0'], 'maxUnavailable: 0 保證任何時刻皆維持足額健康副本'),
           },
         ],

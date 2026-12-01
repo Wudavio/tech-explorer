@@ -633,14 +633,18 @@ export function buildPacket(spec: StepPacketSpec): BuiltPacket {
           HTTPS: 65,
           DNSKEY: 48,
           RRSIG: 46,
+          NS: 2,
+          DS: 43,
         };
+        const hasAnswer = s.isResponse && !!(s.answerIp || s.answerText);
+        const nsCount = s.isResponse && s.authorityNs ? 1 : 0;
         const qtypeCode = qtypeMap[s.qtype] ?? 1;
         recordField(cursor, fields, 'Transaction ID', `0x${txId.toString(16).padStart(4, '0')}`, 'DNS 請求回應配對 ID', () => cursor.pushUint16(txId));
         recordField(cursor, fields, 'Flags', `0x${flags.toString(16).padStart(4, '0')} (${s.isResponse ? 'Response' : 'Standard Query'}${s.adFlag ? ', AD=1' : ''})`, '查詢/回應與遞迴旗標', () => cursor.pushUint16(flags));
-        recordField(cursor, fields, 'Questions / Answers', `QD=1, AN=${s.isResponse ? 1 : 0}, AR=${s.dnssecOk ? 1 : 0}`, '各區段記錄數量', () => {
+        recordField(cursor, fields, 'Questions / Answers', `QD=1, AN=${hasAnswer ? 1 : 0}, NS=${nsCount}, AR=${s.dnssecOk ? 1 : 0}`, '各區段記錄數量', () => {
           cursor.pushUint16(1);
-          cursor.pushUint16(s.isResponse ? 1 : 0);
-          cursor.pushUint16(0);
+          cursor.pushUint16(hasAnswer ? 1 : 0);
+          cursor.pushUint16(nsCount);
           cursor.pushUint16(s.dnssecOk ? 1 : 0);
         });
         recordField(cursor, fields, 'Question Name', s.qname, '查詢網域名稱（Label 編碼）', () => {
@@ -650,7 +654,7 @@ export function buildPacket(spec: StepPacketSpec): BuiltPacket {
           cursor.pushUint16(qtypeCode);
           cursor.pushUint16(1);
         });
-        if (s.isResponse && (s.answerIp || s.answerText)) {
+        if (hasAnswer) {
           recordField(cursor, fields, 'Answer RR', `${s.qname} ${s.qtype} → ${s.answerIp ?? s.answerText}`, `TTL=${s.ttl ?? 300}s`, () => {
             cursor.pushUint16(0xc00c); // pointer to question name
             cursor.pushUint16(qtypeCode);
@@ -667,6 +671,18 @@ export function buildPacket(spec: StepPacketSpec): BuiltPacket {
               cursor.pushUint16(txt.length);
               cursor.pushBytes(txt);
             }
+          });
+        }
+        if (nsCount && s.authorityNs) {
+          const auth = s.authorityNs;
+          recordField(cursor, fields, 'Authority RR (Referral)', `${auth.zone} NS → ${auth.ns}`, `TTL=${s.ttl ?? 172800}s · 轉介至下一層名稱伺服器`, () => {
+            const nsName = encodeDnsName(auth.ns);
+            cursor.pushBytes(encodeDnsName(auth.zone));
+            cursor.pushUint16(2);
+            cursor.pushUint16(1);
+            cursor.pushUint32(s.ttl ?? 172800);
+            cursor.pushUint16(nsName.length);
+            cursor.pushBytes(nsName);
           });
         }
         layers.push({
@@ -692,11 +708,16 @@ export function buildPacket(spec: StepPacketSpec): BuiltPacket {
         });
         recordField(cursor, fields, 'Transaction ID (xid)', `0x${(s.xid ?? 0x3903f326).toString(16)}`, '租約協商識別碼', () => cursor.pushUint32(s.xid ?? 0x3903f326));
         recordField(cursor, fields, 'Your IP (yiaddr)', s.yourIp ?? '0.0.0.0', '伺服器指派給用戶端的 IP', () => cursor.pushBytes(parseIpv4(s.yourIp ?? '0.0.0.0')));
-        recordField(cursor, fields, 'Server IP (siaddr)', s.serverIp ?? '0.0.0.0', 'DHCP 伺服器位址', () => cursor.pushBytes(parseIpv4(s.serverIp ?? '0.0.0.0')));
+        const siaddr = s.msgType === 'REQUEST' ? '0.0.0.0' : s.serverIp ?? '0.0.0.0';
+        recordField(cursor, fields, 'Server IP (siaddr)', siaddr, s.msgType === 'REQUEST' ? 'REQUEST 不填 siaddr，伺服器識別改放 Option 54' : 'DHCP 伺服器位址', () => cursor.pushBytes(parseIpv4(siaddr)));
         recordField(cursor, fields, 'Client MAC (chaddr)', s.clientMac ?? 'a8:5c:2c:8e:19:f0', '用戶端硬體位址', () => cursor.pushBytes(parseMac(s.clientMac ?? 'a8:5c:2c:8e:19:f0')));
-        recordField(cursor, fields, 'Magic Cookie & Option 53', `0x63825363 · DHCP ${s.msgType} (${msgCode})`, 'DHCP 選項識別與訊息類型', () => {
+        recordField(cursor, fields, 'Magic Cookie & Option 53', `0x63825363 · DHCP ${s.msgType} (${msgCode})${s.requestedIp ? ` · Opt 50 Requested IP=${s.requestedIp}${s.serverIp ? ` · Opt 54 Server ID=${s.serverIp}` : ""}` : ""}`, 'DHCP 選項識別與訊息類型', () => {
           cursor.pushUint32(0x63825363);
           cursor.pushBytes([53, 1, msgCode]);
+          if (s.requestedIp) {
+            cursor.pushBytes([50, 4, ...parseIpv4(s.requestedIp)]);
+            if (s.serverIp) cursor.pushBytes([54, 4, ...parseIpv4(s.serverIp)]);
+          }
           if (s.subnetMask) {
             cursor.pushBytes([1, 4, ...parseIpv4(s.subnetMask)]);
           }
@@ -708,7 +729,7 @@ export function buildPacket(spec: StepPacketSpec): BuiltPacket {
         layers.push({
           id: 'app',
           name: 'DHCPv4',
-          summary: `DHCP ${s.msgType}${s.yourIp ? ` (${s.yourIp})` : ''}`,
+          summary: `DHCP ${s.msgType}${s.yourIp ? ` (${s.yourIp})` : s.requestedIp ? ` (Requested ${s.requestedIp})` : ''}`,
           byteOffset: appStart,
           byteLength: cursor.offset - appStart,
           fields,
@@ -850,6 +871,11 @@ export function buildPacket(spec: StepPacketSpec): BuiltPacket {
           recordField(cursor, fields, 'BGP Identifier', s.routerId ?? '198.51.100.1', '路由器 ID', () => {
             cursor.pushBytes(parseIpv4(s.routerId ?? '198.51.100.1'));
           });
+        } else if (s.msgType === 'UPDATE' && s.withdrawnPrefix) {
+          recordField(cursor, fields, 'Withdrawn Routes', s.withdrawnPrefix, '撤銷不再可達的前綴（純撤銷 UPDATE 不帶路徑屬性與 NLRI）', () => {
+            cursor.pushAscii(s.withdrawnPrefix!);
+          });
+          recordField(cursor, fields, 'Total Path Attribute Length', '0', '無路徑屬性', () => cursor.pushUint16(0));
         } else if (s.msgType === 'UPDATE') {
           recordField(cursor, fields, 'Path Attributes', `AS_PATH=[${s.asPath ?? '65001'}], NEXT_HOP=${s.nextHop ?? '198.51.100.1'}`, 'BGP 路徑屬性', () => {
             cursor.pushAscii(`AS:${s.asPath ?? '65001'} NH:${s.nextHop ?? '198.51.100.1'}`);
@@ -861,7 +887,7 @@ export function buildPacket(spec: StepPacketSpec): BuiltPacket {
         layers.push({
           id: 'app-bgp',
           name: 'BGP-4',
-          summary: `${s.msgType}${s.nlriPrefix ? ` ${s.nlriPrefix}` : ''}`,
+          summary: `${s.msgType}${s.withdrawnPrefix ? ` Withdraw ${s.withdrawnPrefix}` : s.nlriPrefix ? ` ${s.nlriPrefix}` : ''}`,
           byteOffset: appStart,
           byteLength: cursor.offset - appStart,
           fields,

@@ -84,11 +84,11 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
             app: {
               kind: 'quic',
               spec: {
-                headerForm: 'Long (Handshake)',
+                headerForm: 'Long (Initial + Handshake, coalesced)',
                 dcid: '41d09c7701ab3320',
                 scid: '9c0211fa8840e199',
                 packetNumber: 1,
-                frames: ['ACK(0)', 'CRYPTO(ServerHello+Cert+Finished)'],
+                frames: ['Initial: ACK(0) + CRYPTO(ServerHello)', 'Handshake: CRYPTO(EncryptedExtensions+Cert+CertVerify+Finished)'],
                 payloadPreview: 'TLS_AES_128_GCM_SHA256',
               },
             },
@@ -159,10 +159,10 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
         id: 'quic-4',
         title: '連線遷移（Connection Migration）',
         description:
-          '當裝置從 Wi-Fi 切換到 5G 行動網路、來源 IP 與連接埠改變時，QUIC 透過不變的 Connection ID (DCID) 維持既有連線不斷線，並送出 PATH_CHALLENGE 驗證新路徑可達性。',
+          '當裝置從 Wi-Fi 切換到 5G 行動網路、來源 IP 與連接埠改變時，QUIC 以 Connection ID 而非 4-tuple 辨識連線，因此連線不會中斷；依 RFC 9000 建議，用戶端換路徑時會改用伺服器先前以 NEW_CONNECTION_ID 發放的新 DCID（避免新舊路徑被關聯追蹤），並送出 PATH_CHALLENGE 驗證新路徑可達性。',
         keyFields: [
           { label: '新來源 IP', value: '172.20.10.5 (5G 網路)' },
-          { label: '不變的 DCID', value: '9c0211fa8840e199' },
+          { label: '新 DCID', value: '5b7e90aa13cc0421（NEW_CONNECTION_ID 預先發放）' },
           { label: '路徑驗證', value: 'PATH_CHALLENGE / PATH_RESPONSE' },
         ],
         packets: [
@@ -174,7 +174,7 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
             toNode: 'server',
             path: ['client', 'router', 'internet', 'server'],
             colorKind: 'control',
-            summary: '用戶端換 IP 後以相同 DCID 發送 PATH_CHALLENGE 維持原連線',
+            summary: '用戶端換 IP 後改用新 DCID 發送 PATH_CHALLENGE，伺服器仍識別為同一條連線',
             l2: { kind: 'ethernet', spec: {} },
             l3: { kind: 'ipv4', spec: { srcIp: '172.20.10.5', dstIp: '203.0.113.44', protocol: 17 } },
             l4: { kind: 'udp', spec: { srcPort: 60112, dstPort: 443 } },
@@ -182,7 +182,7 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
               kind: 'quic',
               spec: {
                 headerForm: 'Short (1-RTT)',
-                dcid: '9c0211fa8840e199',
+                dcid: '5b7e90aa13cc0421',
                 packetNumber: 15,
                 frames: ['PATH_CHALLENGE(8B-token)', 'STREAM(id=4, continue)'],
                 payloadPreview: 'Seamless migration',
@@ -826,7 +826,7 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
           'BGP 依 Local Preference、AS_PATH 長度、MED 等策略選出最佳路徑；當鏈路中斷時，路由器發送 UPDATE 內的 Withdrawn Routes 通知全球鄰居改走備援路由。',
         keyFields: [
           { label: '選路準則', value: 'LocalPref → AS_PATH 長度 → Origin → MED' },
-          { label: '收斂速度', value: '透過 RPKI ROA 可防範前綴劫持' },
+          { label: '安全防護', value: '透過 RPKI ROA 可防範前綴劫持' },
         ],
         packets: [
           {
@@ -843,7 +843,7 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
             l4: { kind: 'tcp', spec: { srcPort: 53011, dstPort: 179, seq: 580, ack: 100, flags: ['PSH', 'ACK'] } },
             app: {
               kind: 'bgp',
-              spec: { msgType: 'UPDATE', nlriPrefix: 'WITHDRAW 192.0.2.0/24', asPath: '64512', nextHop: '0.0.0.0' },
+              spec: { msgType: 'UPDATE', withdrawnPrefix: '192.0.2.0/24' },
             },
           },
         ],
@@ -1259,7 +1259,7 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
         id: 'igmp-4',
         title: '關機或換台：發送 IGMP Leave Group',
         description:
-          '機上盒 A 關閉頻道時送出 IGMP Leave Group（0x17）給 224.0.0.2（All-Routers），路由器立即停止轉發該頻道流量。',
+          '機上盒 A 關閉頻道時送出 IGMP Leave Group（0x17）給 224.0.0.2（All-Routers），路由器隨即對該群組發送 Group-Specific Query，若在 Last Member Query 時間內無人回覆 Report，才停止轉發該頻道流量。',
         keyFields: [
           { label: 'IGMP 類型', value: '0x17 (Leave Group)' },
           { label: '目的 IP', value: '224.0.0.2 (All Multicast Routers)' },
@@ -1290,6 +1290,7 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
       dataFormat: '8-Byte IGMPv2 / 變長 IGMPv3 訊息',
       commonUses: ['IPTV / MOD 多頻道直播', '金融行情群播發送', '企業視訊廣播'],
       rfcLinks: [
+        { code: 'RFC 2236', title: 'Internet Group Management Protocol, Version 2', url: 'https://datatracker.ietf.org/doc/html/rfc2236' },
         { code: 'RFC 3376', title: 'Internet Group Management Protocol, Version 3', url: 'https://datatracker.ietf.org/doc/html/rfc3376' },
       ],
     },
@@ -1658,7 +1659,7 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
         id: 'wifi-3',
         title: 'WPA2 四向交握（EAPOL 4-Way Handshake）',
         description:
-          '雙方各自使用預先共享的 Wi-Fi 密碼（PMK），結合彼此交換的 ANonce 與 SNonce 獨立推導出相同的暫時金鑰 PTK，不需在空中直接傳送密碼。',
+          '雙方各自由 Wi-Fi 密碼與 SSID 經 PBKDF2 推導出相同的 PMK，結合彼此交換的 ANonce 與 SNonce 獨立推導出相同的暫時金鑰 PTK，不需在空中直接傳送密碼。',
         keyFields: [
           { label: 'Message 1/4', value: 'AP → Client (ANonce)' },
           { label: 'Message 2/4', value: 'Client → AP (SNonce + MIC)' },
@@ -1715,7 +1716,7 @@ export const CORE_PROTOCOLS: ProtocolDef[] = [
         packets: [
           {
             id: 'wifi-p7',
-            name: '802.11 Protected Data (DHCP/IP)',
+            name: '802.11 Protected Data (DNS over UDP)',
             timestamp: '0.030s',
             fromNode: 'client',
             toNode: 'router',

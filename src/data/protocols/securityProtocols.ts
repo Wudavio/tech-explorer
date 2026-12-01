@@ -107,7 +107,7 @@ export const SECURITY_PROTOCOLS: ProtocolDef[] = [
             l2: { kind: 'ethernet', spec: {} },
             l3: { kind: 'ipv4', spec: { srcIp: '203.0.113.10', dstIp: '192.168.1.10', protocol: 6 } },
             l4: { kind: 'tcp', spec: { srcPort: 443, dstPort: 52100, seq: 5001, ack: 1210, flags: ['PSH', 'ACK'] } },
-            app: { kind: 'tls', spec: { recordType: 'Handshake', handshakeType: 'ServerHello + Certificate', tlsVersion: 'TLS 1.3', cipherSuite: 'TLS_AES_128_GCM_SHA256' } },
+            app: { kind: 'tls', spec: { recordType: 'Handshake', handshakeType: 'ServerHello (後續 Certificate/Finished 已加密)', tlsVersion: 'TLS 1.3', cipherSuite: 'TLS_AES_128_GCM_SHA256' } },
           },
         ],
       },
@@ -340,7 +340,7 @@ export const SECURITY_PROTOCOLS: ProtocolDef[] = [
             l2: { kind: 'ethernet', spec: {} },
             l3: { kind: 'ipv4', spec: { srcIp: '203.0.113.53', dstIp: '8.8.8.8', protocol: 17 } },
             l4: { kind: 'udp', spec: { srcPort: 53, dstPort: 45120 } },
-            app: { kind: 'dns', spec: { isResponse: true, qname: 'signed.org', qtype: 'A', answerIp: '203.0.113.10', dnssecOk: true, adFlag: true } },
+            app: { kind: 'dns', spec: { isResponse: true, qname: 'signed.org', qtype: 'A', answerIp: '203.0.113.10', dnssecOk: true } },
           },
         ],
       },
@@ -366,7 +366,7 @@ export const SECURITY_PROTOCOLS: ProtocolDef[] = [
             l2: { kind: 'ethernet', spec: {} },
             l3: { kind: 'ipv4', spec: { srcIp: '8.8.8.8', dstIp: '199.19.56.1', protocol: 17 } },
             l4: { kind: 'udp', spec: { srcPort: 45121, dstPort: 53 } },
-            app: { kind: 'dns', spec: { isResponse: true, qname: 'signed.org', qtype: 'DNSKEY', answerText: 'DS Hash Verified', adFlag: true } },
+            app: { kind: 'dns', spec: { isResponse: false, qname: 'signed.org', qtype: 'DS', dnssecOk: true } },
           },
         ],
       },
@@ -674,7 +674,7 @@ export const SECURITY_PROTOCOLS: ProtocolDef[] = [
         packets: [
           {
             id: 'ssh-p2',
-            name: 'SSH KEX_ECDH_INIT & HostKey',
+            name: 'SSH KEX_ECDH_REPLY & HostKey',
             timestamp: '0.018s',
             fromNode: 'server',
             toNode: 'admin',
@@ -988,11 +988,11 @@ export const SECURITY_PROTOCOLS: ProtocolDef[] = [
     steps: [
       {
         id: 'ipsec-1',
-        title: 'IKEv2 Phase 1：IKE_SA_INIT 協商控制通道與 DH 金鑰',
+        title: 'IKEv2 第一組交換：IKE_SA_INIT 協商控制通道與 DH 金鑰',
         description:
           '總部與分公司閘道透過 UDP Port 500 交換 IKE_SA_INIT，商定加密套件（如 AES-256-GCM / SHA-256）、交換 Diffie-Hellman 公鑰（KE）與 Nonce，建立保護控制信令的 IKE SA。',
         keyFields: [
-          { label: '控制連接埠', value: 'UDP 500（遇到 NAT 時自動切換 UDP 4500）' },
+          { label: '控制連接埠', value: 'UDP 500（IKE_SA_INIT 偵測到 NAT 時，後續 IKE_AUTH 與 ESP 改走 UDP 4500）' },
           { label: '交換類型', value: 'IKE_SA_INIT (Exchange 34)' },
         ],
         packets: [
@@ -1028,7 +1028,7 @@ export const SECURITY_PROTOCOLS: ProtocolDef[] = [
       },
       {
         id: 'ipsec-2',
-        title: 'IKEv2 Phase 2：IKE_AUTH 身分認證並建立 Child SA (ESP)',
+        title: 'IKEv2 第二組交換：IKE_AUTH 身分認證並建立 Child SA (ESP)',
         description:
           '在已加密的 IKE SA 通道內執行 IKE_AUTH，雙方驗證憑證或預共享金鑰（PSK），並協商實際用來加密資料流量的 Child SA（包含 SPI 與雙方內網網段 Traffic Selector：10.1.0.0/16 ↔ 10.2.0.0/16）。',
         keyFields: [
@@ -1048,7 +1048,7 @@ export const SECURITY_PROTOCOLS: ProtocolDef[] = [
             summary: '加密驗證身分並確立 Child ESP SA 與網段策略',
             l2: { kind: 'ethernet', spec: {} },
             l3: { kind: 'ipv4', spec: { srcIp: '198.51.100.1', dstIp: '203.0.113.1', protocol: 17 } },
-            l4: { kind: 'udp', spec: { srcPort: 4500, dstPort: 4500 } },
+            l4: { kind: 'udp', spec: { srcPort: 500, dstPort: 500 } },
             app: { kind: 'ikev2', spec: { exchangeType: 'IKE_AUTH', isResponse: false, detail: 'IDi + AUTH + SAi2(ESP) + TSi/TSr' } },
           },
         ],

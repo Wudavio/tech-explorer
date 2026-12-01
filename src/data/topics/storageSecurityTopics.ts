@@ -65,7 +65,7 @@ export const STORAGE_SECURITY_TOPICS: K8sTopicDef[] = [
         id: 'pv-2',
         title: '2. CSI NodePublishVolume 掛載進 Pod 指定路徑',
         description:
-          'Pod 排程到節點後，CSI Node Plugin 將磁碟 Attach 到宿主機並格式化掛載進容器的 /var/lib/postgresql/data，確保資料永久保存不隨容器重啟消失。',
+          'Pod 排程到節點後，external-attacher（CSI ControllerPublishVolume）先把雲端磁碟 Attach 到該節點，再由 CSI Node Plugin 執行 NodeStage / NodePublish 格式化並掛載進容器的 /var/lib/postgresql/data，確保資料永久保存不隨容器重啟消失。',
         keyPoints: [{ label: 'ReclaimPolicy', value: 'Retain（保留資料）vs Delete（隨 PVC 刪除）' }],
         messages: [
           {
@@ -303,7 +303,7 @@ export const STORAGE_SECURITY_TOPICS: K8sTopicDef[] = [
             summary: '核心服務設定 Guaranteed 獲得最高存活優先權',
             apiEndpoint: 'status.qosClass: Guaranteed',
             kubectlCmd: 'kubectl get pod app -o jsonpath="{.status.qosClass}"',
-            ...mYaml('Guaranteed QoS', ['resources:', '  requests:', '    cpu: "500m"', '    memory: "512Mi"', '  limits:', '    cpu: "500m"', '    memory: "512Mi"'], '實務上許多團隊僅將 Memory 設為 requests == limits，CPU 不設 limits 以免遭遇不必要的 CFS Throttling'),
+            ...mYaml('Guaranteed QoS', ['resources:', '  requests:', '    cpu: "500m"', '    memory: "512Mi"', '  limits:', '    cpu: "500m"', '    memory: "512Mi"'], '注意：若為避免 CFS Throttling 而不設 CPU limits，Pod 會變成 Burstable 而非 Guaranteed'),
           },
         ],
       },
@@ -468,8 +468,8 @@ export const STORAGE_SECURITY_TOPICS: K8sTopicDef[] = [
         id: 'dbg-3',
         title: '3. Service 不通 / 502 Bad Gateway：對照 Endpoints 與 targetPort',
         description:
-          'Pod 明明是 Running，連線 Service 卻 Timeout 或 502？立刻檢查 kubectl get endpoints <svc>：如果清單是空的 (<none>)，代表 Service selector 標籤拼錯，或 Pod 的 readinessProbe 沒通過；若清單有 IP 但還是連不上，檢查 targetPort 與容器內程式是否只監聽 127.0.0.1（應綁定 0.0.0.0）。',
-        keyPoints: [{ label: '黃金指令', value: 'kubectl get endpoints <svc-name> + kubectl port-forward' }],
+          'Pod 明明是 Running，連線 Service 卻 Timeout 或 502？立刻檢查 kubectl get endpointslices -l kubernetes.io/service-name=<svc>：如果清單是空的 (<none>)，代表 Service selector 標籤拼錯，或 Pod 的 readinessProbe 沒通過；若清單有 IP 但還是連不上，檢查 targetPort 與容器內程式是否只監聽 127.0.0.1（應綁定 0.0.0.0）。',
+        keyPoints: [{ label: '黃金指令', value: 'kubectl get endpointslices -l kubernetes.io/service-name=<svc> + kubectl port-forward' }],
         messages: [
           {
             id: 'dbg-m3',
@@ -481,8 +481,8 @@ export const STORAGE_SECURITY_TOPICS: K8sTopicDef[] = [
             color: 'traffic',
             summary: '確認 Service selector、targetPort 與 Pod Readiness 完全匹配',
             apiEndpoint: 'GET /api/v1/namespaces/prod/endpoints/api-svc',
-            kubectlCmd: 'kubectl get ep api-svc -n prod && kubectl get pods --show-labels',
-            ...mYaml('Endpoint Checklist', ['1. kubectl get ep <svc> 是否為空？', '2. Service selector 與 Pod labels 是否完全一致？', '3. Pod ReadinessProbe 是否為 True？', '4. 容器程式是否監聽 0.0.0.0:<targetPort> 而非 localhost？'], '逐步縮圈 3 分鐘內定位所有 K8s 網路斷點'),
+            kubectlCmd: 'kubectl get endpointslices -n prod -l kubernetes.io/service-name=api-svc && kubectl get pods --show-labels',
+            ...mYaml('Endpoint Checklist', ['1. EndpointSlice 的 endpoints 是否為空？', '2. Service selector 與 Pod labels 是否完全一致？', '3. Pod ReadinessProbe 是否為 True？', '4. 容器程式是否監聽 0.0.0.0:<targetPort> 而非 localhost？'], '逐步縮圈 3 分鐘內定位所有 K8s 網路斷點'),
           },
         ],
       },
@@ -492,7 +492,7 @@ export const STORAGE_SECURITY_TOPICS: K8sTopicDef[] = [
         '系統化的 Kubernetes 除錯 SOP 能大幅縮短線上故障修復時間（MTTR）：從「狀態分流（Pending 看 describe / Crash 看 logs -p / 連不通看 Endpoints）」出發，配合 kubectl debug 臨時除錯容器快速定位根本原因。',
       layer: 'Operations 系統化除錯',
       apiGroup: 'kubectl diagnostics / EphemeralContainers',
-      keyComponents: ['kubectl describe', 'kubectl logs --previous', 'kubectl get ep', 'kubectl debug'],
+      keyComponents: ['kubectl describe', 'kubectl logs --previous', 'kubectl get endpointslices', 'kubectl debug'],
       bestPractices: ['對無 Shell 的精簡生產映像檔，使用 kubectl debug -it <pod> --image=nicolaka/netshoot 現場抓封包與除錯'],
       docsLinks: [{ title: 'Troubleshooting Clusters', url: 'https://kubernetes.io/docs/tasks/debug/' }],
     },

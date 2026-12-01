@@ -5,7 +5,7 @@ export const K8sIsometricNode: React.FC<{ kind: K8sNodeKind; selected?: boolean 
   kind,
   selected,
 }) => {
-  const stroke = selected ? 'var(--accent-step)' : '#1a271f';
+  const stroke = selected ? 'var(--accent-step)' : '#1c2028';
   const sw = selected ? 2 : 1.4;
 
   switch (kind) {
@@ -13,11 +13,11 @@ export const K8sIsometricNode: React.FC<{ kind: K8sNodeKind; selected?: boolean 
     case 'client':
       return (
         <g transform="translate(-24, -28)">
-          <polygon points="10,4 38,0 42,20 14,24" fill="#d9dfd2" stroke={stroke} strokeWidth={sw} />
-          <polygon points="13,7 36,3 39,18 16,21" fill="#1e3127" />
-          <line x1="17" y1="10" x2="31" y2="8" stroke="#9ecba2" strokeWidth="1.5" />
+          <polygon points="10,4 38,0 42,20 14,24" fill="#dde1e7" stroke={stroke} strokeWidth={sw} />
+          <polygon points="13,7 36,3 39,18 16,21" fill="#1f2a3a" />
+          <line x1="17" y1="10" x2="31" y2="8" stroke="#8fb4f0" strokeWidth="1.5" />
           <line x1="18" y1="14" x2="27" y2="13" stroke="#de8a61" strokeWidth="1.5" />
-          <polygon points="14,24 42,20 48,30 18,35" fill="#edf0e6" stroke={stroke} strokeWidth={sw} />
+          <polygon points="14,24 42,20 48,30 18,35" fill="#eef0f3" stroke={stroke} strokeWidth={sw} />
         </g>
       );
 
@@ -26,8 +26,8 @@ export const K8sIsometricNode: React.FC<{ kind: K8sNodeKind; selected?: boolean 
         <g transform="translate(-22, -30)">
           {/* Hexagonal K8s API Hub */}
           <polygon points="22,2 40,12 40,32 22,42 4,32 4,12" fill="#4b73b8" stroke={stroke} strokeWidth={sw} />
-          <polygon points="22,8 34,15 34,29 22,36 10,29 10,15" fill="#233a63" stroke="#9ecba2" strokeWidth="1.2" />
-          <circle cx="22" cy="22" r="4" fill="#9ecba2" />
+          <polygon points="22,8 34,15 34,29 22,36 10,29 10,15" fill="#233a63" stroke="#8fb4f0" strokeWidth="1.2" />
+          <circle cx="22" cy="22" r="4" fill="#8fb4f0" />
         </g>
       );
 
@@ -52,21 +52,21 @@ export const K8sIsometricNode: React.FC<{ kind: K8sNodeKind; selected?: boolean 
             stroke={stroke}
             strokeWidth={sw}
           />
-          <polygon points="4,14 24,22 24,36 4,28" fill="#c6d1c2" stroke={stroke} strokeWidth={sw} />
-          <polygon points="24,22 42,14 42,28 24,36" fill="#97a994" stroke={stroke} strokeWidth={sw} />
-          <circle cx="14" cy="24" r="2.2" fill="#1e2b23" />
-          <circle cx="22" cy="14" r="3" fill="#1e2b23" />
+          <polygon points="4,14 24,22 24,36 4,28" fill="#c9ced6" stroke={stroke} strokeWidth={sw} />
+          <polygon points="24,22 42,14 42,28 24,36" fill="#9aa2ae" stroke={stroke} strokeWidth={sw} />
+          <circle cx="14" cy="24" r="2.2" fill="#232832" />
+          <circle cx="22" cy="14" r="3" fill="#232832" />
         </g>
       );
 
     case 'node':
       return (
         <g transform="translate(-24, -34)">
-          <polygon points="4,10 24,2 44,10 24,18" fill="#d6dfd0" stroke={stroke} strokeWidth={sw} />
-          <polygon points="4,10 24,18 24,44 4,36" fill="#e4eae0" stroke={stroke} strokeWidth={sw} />
-          <polygon points="24,18 44,10 44,36 24,44" fill="#a7b8a5" stroke={stroke} strokeWidth={sw} />
-          <line x1="9" y1="20" x2="19" y2="24" stroke="#466050" strokeWidth="1.7" />
-          <line x1="9" y1="26" x2="19" y2="30" stroke="#466050" strokeWidth="1.7" />
+          <polygon points="4,10 24,2 44,10 24,18" fill="#d8dce3" stroke={stroke} strokeWidth={sw} />
+          <polygon points="4,10 24,18 24,44 4,36" fill="#e6e9ee" stroke={stroke} strokeWidth={sw} />
+          <polygon points="24,18 44,10 44,36 24,44" fill="#a8b0bc" stroke={stroke} strokeWidth={sw} />
+          <line x1="9" y1="20" x2="19" y2="24" stroke="#4a5463" strokeWidth="1.7" />
+          <line x1="9" y1="26" x2="19" y2="30" stroke="#4a5463" strokeWidth="1.7" />
           <circle cx="10" cy="15" r="1.8" fill="#63d488" />
         </g>
       );
@@ -108,8 +108,8 @@ export const K8sIsometricNode: React.FC<{ kind: K8sNodeKind; selected?: boolean 
             stroke={stroke}
             strokeWidth={sw}
           />
-          <polygon points="4,10 22,18 22,40 4,32" fill="#d9e0d3" stroke={stroke} strokeWidth={sw} />
-          <polygon points="22,18 38,10 38,32 22,40" fill="#9fb09d" stroke={stroke} strokeWidth={sw} />
+          <polygon points="4,10 22,18 22,40 4,32" fill="#dadee5" stroke={stroke} strokeWidth={sw} />
+          <polygon points="22,18 38,10 38,32 22,40" fill="#a0a8b4" stroke={stroke} strokeWidth={sw} />
         </g>
       );
 

@@ -1,20 +1,20 @@
 :root,
 [data-theme='dark'] {
-  --bg-app: #111814;
-  --bg-surface: #17211b;
-  --bg-elevated: #1e2b23;
-  --bg-canvas: #0f1712;
-  --bg-hover: #25352b;
-  --border-subtle: #28392f;
-  --border-strong: #395043;
+  --bg-app: #16181d;
+  --bg-surface: #1c1f26;
+  --bg-elevated: #232731;
+  --bg-canvas: #131519;
+  --bg-hover: #2a2f3a;
+  --border-subtle: #2c313c;
+  --border-strong: #3e4452;
 
-  --text-primary: #edf2ee;
-  --text-secondary: #a1b3a6;
-  --text-muted: #728778;
+  --text-primary: #e6e8ec;
+  --text-secondary: #a3aab6;
+  --text-muted: #737b88;
 
-  --accent-primary: #9ecba2;
-  --accent-primary-text: #0f1b13;
-  --accent-primary-soft: rgba(158, 203, 162, 0.14);
+  --accent-primary: #8fb4f0;
+  --accent-primary-text: #0f1522;
+  --accent-primary-soft: rgba(143, 180, 240, 0.14);
 
   --accent-step: #de8a61;
   --accent-step-soft: rgba(222, 138, 97, 0.16);
@@ -39,26 +39,26 @@
   --msg-security: #e57da8;
   --msg-alert: #eb6f6f;
 
-  --grid-line: rgba(158, 203, 162, 0.08);
+  --grid-line: rgba(143, 180, 240, 0.07);
   --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
 [data-theme='light'] {
-  --bg-app: #f6f3eb;
-  --bg-surface: #fcfaf5;
-  --bg-elevated: #efeadd;
-  --bg-canvas: #f1ece0;
-  --bg-hover: #e6dfd0;
-  --border-subtle: #dcd5c5;
-  --border-strong: #c5bcab;
+  --bg-app: #f7f5f0;
+  --bg-surface: #fdfcf9;
+  --bg-elevated: #efece5;
+  --bg-canvas: #f2efe8;
+  --bg-hover: #e7e3da;
+  --border-subtle: #dedad0;
+  --border-strong: #c7c2b6;
 
-  --text-primary: #1a241d;
-  --text-secondary: #4c5d51;
-  --text-muted: #768579;
+  --text-primary: #1f2328;
+  --text-secondary: #4f5661;
+  --text-muted: #7b818b;
 
-  --accent-primary: #24573a;
-  --accent-primary-text: #fcfaf5;
-  --accent-primary-soft: rgba(36, 87, 58, 0.1);
+  --accent-primary: #2f5fa8;
+  --accent-primary-text: #fdfcf9;
+  --accent-primary-soft: rgba(47, 95, 168, 0.1);
 
   --accent-step: #c96436;
   --accent-step-soft: rgba(201, 100, 54, 0.12);
@@ -83,6 +83,6 @@
   --msg-security: #b83770;
   --msg-alert: #c23636;
 
-  --grid-line: rgba(36, 87, 58, 0.08);
-  --shadow-card: 0 6px 22px rgba(26, 36, 29, 0.08);
+  --grid-line: rgba(47, 95, 168, 0.07);
+  --shadow-card: 0 6px 22px rgba(31, 35, 40, 0.08);
 }
